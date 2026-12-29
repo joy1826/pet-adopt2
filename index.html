@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>宠物领养</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- 顶部标题 -->
+    <header class="header">
+        <h1>🐾 宠物领养</h1>
+    </header>
+
+    <!-- ========== 页面1：首页 ========== -->
+    <div id="pageHome" class="page">
+        <!-- 用户区域 -->
+        <div id="userArea">
+            <div id="loginForm">
+                <input id="regUsername" placeholder="用户名">
+                <input id="regPassword" type="password" placeholder="密码">
+                <button onclick="register()">注册</button>
+                <button onclick="login()">登录</button>
+            </div>
+            <div id="userInfo" style="display:none;">
+                <span id="displayUser"></span>
+                <button onclick="logout()">退出</button>
+            </div>
+        </div>
+
+        <!-- 搜索框 -->
+        <input type="text" id="searchInput" placeholder="搜索种类..." oninput="searchPets()">
+
+        <!-- 分类按钮 -->
+        <div class="filter-buttons">
+            <button onclick="filterPets('all')">全部</button>
+            <button onclick="filterPets('猫')">🐱 猫</button>
+            <button onclick="filterPets('狗')">🐶 狗</button>
+            <button onclick="filterPets('鸟')">🦜 鸟</button>
+            <button onclick="filterPets('乌龟')">🐢 乌龟</button>
+            <button onclick="filterPets('异宠')">🦎 异宠</button>
+        </div>
+
+        <!-- 宠物列表 -->
+        <h2>等待领养</h2>
+        <div id="petList"></div>
+    </div>
+
+    <!-- ========== 页面2：发布 ========== -->
+    <div id="pagePublish" class="page" style="display:none;">
+        <div class="publish">
+            <h2>发布宠物</h2>
+            <input id="petName" placeholder="宠物名字">
+            <input id="petType" placeholder="宠物类型">
+            <input id="petAge" placeholder="年龄">
+            <input id="petLocation" placeholder="地点">
+            <input id="petImage" type="file" accept="image/*">
+            <button onclick="addPet()">发布</button>
+        </div>
+    </div>
+
+    <!-- ========== 页面3：我的 ========== -->
+    <div id="pageProfile" class="page" style="display:none;">
+        <div id="profileContent">
+            <h2>👤 我的账户</h2>
+            <div id="profileLoginRequired" style="display:none;">
+                <p style="color:#999;">请先登录</p>
+            </div>
+            <div id="profileInfo" style="display:none;">
+                <p><strong>用户名：</strong><span id="profileUsername"></span></p>
+                <p><strong>发布的宠物：</strong><span id="profilePetCount">0</span> 只</p>
+                <button onclick="logout()" style="background:#ff4757; color:white; border:none; padding:10px 20px; border-radius:8px; cursor:pointer;">退出登录</button>
+                <hr>
+                <hr>
+                <h3>💬 我的消息</h3>
+                <div id="conversationList" style="margin:10px 0;"></div>
+
+                <div id="chatPanel" style="display:none; border:1px solid #eee; border-radius:12px; padding:12px; margin:10px 0;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                        <strong id="chatWithName"></strong>
+                        <button onclick="closeChatPanel()" style="padding:4px 10px; font-size:12px; background:#f0f2f5; color:#666;">关闭</button>
+                    </div>
+                    <div id="chatHistory" class="chat-messages" style="max-height:240px;"></div>
+                    <div class="chat-input-row">
+                        <input id="profileChatInput" placeholder="输入消息..." onkeydown="if(event.key==='Enter') sendProfileMessage()">
+                        <button onclick="sendProfileMessage()">发送</button>
+                    </div>
+                </div>
+
+                <hr>
+                <h3>我发布的宠物</h3>
+                <h3>我发布的宠物</h3>
+                <div id="myPetList"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== 底部导航栏 ========== -->
+    <nav class="bottom-nav">
+        <button class="nav-btn active" onclick="switchPage('home')">
+            <span class="nav-icon">🏠</span>
+            <span class="nav-label">首页</span>
+        </button>
+        <button class="nav-btn" onclick="switchPage('publish')">
+            <span class="nav-icon">➕</span>
+            <span class="nav-label">发布</span>
+        </button>
+        <button class="nav-btn" onclick="switchPage('profile')">
+            <span class="nav-icon">👤</span>
+            <span class="nav-label">我的</span>
+        </button>
+    </nav>
+
+    <script src="script.js"></script>
+</body>
+</html>
