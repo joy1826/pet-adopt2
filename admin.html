@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>宠物领养 - 管理后台</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: Arial, sans-serif;
+            background: #f0f2f5;
+            color: #1a1a2e;
+            padding: 20px;
+        }
+        .container { max-width: 1000px; margin: 0 auto; }
+        h1 { font-size: 24px; margin-bottom: 20px; color: #ff6f3c; }
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        }
+        input {
+            padding: 10px 14px;
+            border: 2px solid #e8ecf1;
+            border-radius: 8px;
+            margin-right: 8px;
+            font-size: 14px;
+        }
+        button {
+            padding: 10px 18px;
+            border: none;
+            border-radius: 8px;
+            background: #ff6f3c;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        button:hover { background: #e85a2a; }
+        button.danger { background: #ff4757; }
+        button.danger:hover { background: #e83545; }
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+        .stat-box {
+            background: white;
+            border-radius: 12px;
+            padding: 18px;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        }
+        .stat-box .num { font-size: 28px; font-weight: 700; color: #ff6f3c; }
+        .stat-box .label { font-size: 13px; color: #999; margin-top: 4px; }
+        table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        th, td { padding: 10px 12px; border-bottom: 1px solid #f0f0f0; text-align: left; }
+        th { color: #666; font-weight: 600; background: #fafbfc; }
+        img.thumb { width: 50px; height: 50px; object-fit: cover; border-radius: 8px; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>🐾 管理后台</h1>
+
+    <!-- 登录框 -->
+    <div id="loginBox" class="card">
+        <h2 style="margin-bottom:14px;font-size:18px;">管理员登录</h2>
+        <input id="adminUser" placeholder="管理员用户名">
+        <input id="adminPass" type="password" placeholder="密码">
+        <button onclick="adminLogin()">登录</button>
+    </div>
+
+    <!-- 后台内容 -->
+    <div id="adminPanel" class="hidden">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+            <span>当前管理员：<strong id="adminName"></strong></span>
+            <button class="danger" onclick="adminLogout()">退出</button>
+        </div>
+
+        <div id="statsBox" class="stats"></div>
+
+        <div class="card">
+            <h3 style="margin-bottom:12px;">所有用户</h3>
+            <table>
+                <thead>
+                <tr><th>用户名</th><th>角色</th><th>状态</th><th>发布宠物数</th><th>操作</th></tr>
+                </thead>
+                <tbody id="userTable"></tbody>
+            </table>
+        </div>
+
+        <div class="card">
+            <h3 style="margin-bottom:12px;">所有宠物</h3>
+            <table>
+                <thead>
+                <tr><th>图片</th><th>名字</th><th>种类</th><th>地点</th><th>发布者</th><th>操作</th></tr>
+                </thead>
+                <tbody id="petTable"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    let token = localStorage.getItem('adminToken') || '';
+    let adminName = localStorage.getItem('adminName') || '';
+
+    async function api(url, options = {}) {
+        const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
+        if (token) headers['Authorization'] = 'Bearer ' + token;
+        const res = await fetch(url, { ...options, headers });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || '请求失败');
+        return data;
+    }
+
+    async function adminLogin() {
+        const username = document.getElementById('adminUser').value.trim();
+        const password = document.getElementById('adminPass').value.trim();
+        if (!username || !password) { alert('请填写用户名和密码'); return; }
+        try {
+            const data = await api('/api/login', {
+                method: 'POST',
+                body: JSON.stringify({ username, password })
+            });
+            if (data.role !== 'admin') { alert('该账号不是管理员'); return; }
+            token = data.token;
+            adminName = data.username;
+            localStorage.setItem('adminToken', token);
+            localStorage.setItem('adminName', adminName);
+            showPanel();
+        } catch (e) { alert('登录失败：' + e.message); }
+    }
+
+    function adminLogout() {
+        token = ''; adminName = '';
+        localStorage.removeItem('adminToken');
+        localStorage.removeItem('adminName');
+        document.getElementById('adminPanel').classList.add('hidden');
+        document.getElementById('loginBox').classList.remove('hidden');
+    }
+
+    async function showPanel() {
+        document.getElementById('loginBox').classList.add('hidden');
+        document.getElementById('adminPanel').classList.remove('hidden');
+        document.getElementById('adminName').textContent = adminName;
+        await loadStats();
+        await loadUsers();
+        await loadPets();
+    }
+
+    async function loadStats() {
+        try {
+            const data = await api('/api/admin/stats');
+            let html = `
+                <div class="stat-box"><div class="num">${data.userCount}</div><div class="label">用户数</div></div>
+                <div class="stat-box"><div class="num">${data.petCount}</div><div class="label">宠物数</div></div>`;
+            data.byType.forEach(t => {
+                html += `<div class="stat-box"><div class="num">${t.count}</div><div class="label">${t.type}</div></div>`;
+            });
+            document.getElementById('statsBox').innerHTML = html;
+        } catch (e) { console.error(e); }
+    }
+
+    async function loadUsers() {
+        try {
+            const users = await api('/api/admin/users');
+            const me = adminName;
+            document.getElementById('userTable').innerHTML = users.map(u => {
+                const isMe = u.username === me;
+                const statusText = u.status === 'disabled' ? '已禁用' : '正常';
+                const statusColor = u.status === 'disabled' ? '#ff4757' : '#2ecc71';
+                let actions = '';
+                if (!isMe) {
+                    actions += `<button onclick="toggleUser('${u.username}')" style="margin-right:6px;">${u.status === 'disabled' ? '启用' : '禁用'}</button>`;
+                    actions += `<button onclick="changeRole('${u.username}', '${u.role}')" style="margin-right:6px;">${u.role === 'admin' ? '取消管理员' : '设为管理员'}</button>`;
+                    actions += `<button class="danger" onclick="deleteUser('${u.username}')">删除</button>`;
+                } else {
+                    actions = '<span style="color:#999;font-size:12px;">当前账号</span>';
+                }
+                return `
+                    <tr>
+                        <td>${u.username}</td>
+                        <td>${u.role === 'admin' ? '管理员' : '普通用户'}</td>
+                        <td style="color:${statusColor};font-weight:600;">${statusText}</td>
+                        <td>${u.petCount}</td>
+                        <td>${actions}</td>
+                    </tr>`;
+            }).join('');
+        } catch (e) { console.error(e); }
+    }
+    async function toggleUser(username) {
+        try {
+            const data = await api('/api/admin/users/' + username + '/toggle', { method: 'POST' });
+            alert(data.message);
+            await loadUsers();
+        } catch (e) { alert('操作失败：' + e.message); }
+    }
+
+    async function deleteUser(username) {
+        if (!confirm('确定删除用户 "' + username + '" 及其所有宠物吗？')) return;
+        try {
+            await api('/api/admin/users/' + username, { method: 'DELETE' });
+            alert('删除成功');
+            await loadUsers();
+            await loadPets();
+            await loadStats();
+        } catch (e) { alert('删除失败：' + e.message); }
+    }
+
+    async function changeRole(username, currentRole) {
+        const newRole = currentRole === 'admin' ? 'user' : 'admin';
+        if (!confirm('确定将 "' + username + '" 设为 ' + (newRole === 'admin' ? '管理员' : '普通用户') + ' 吗？')) return;
+        try {
+            const data = await api('/api/admin/users/' + username + '/role', {
+                method: 'POST',
+                body: JSON.stringify({ role: newRole })
+            });
+            alert(data.message);
+            await loadUsers();
+        } catch (e) { alert('操作失败：' + e.message); }
+    }
+
+    async function loadPets() {
+        try {
+            const pets = await api('/api/admin/pets');
+            document.getElementById('petTable').innerHTML = pets.map(p => `
+                <tr>
+                    <td><img class="thumb" src="${p.image_data || 'https://via.placeholder.com/50'}"></td>
+                    <td>${p.name}</td>
+                    <td>${p.type}</td>
+                    <td>${p.location}</td>
+                    <td>${p.publisher}</td>
+                    <td><button class="danger" onclick="deletePet(${p.id})">删除</button></td>
+                </tr>`).join('');
+        } catch (e) { console.error(e); }
+    }
+
+    async function deletePet(id) {
+        if (!confirm('确定删除这只宠物吗？')) return;
+        try {
+            await api('/api/pets/' + id, { method: 'DELETE' });
+            alert('删除成功');
+            await loadStats();
+            await loadPets();
+        } catch (e) { alert('删除失败：' + e.message); }
+    }
+
+    if (token) showPanel();
+</script>
+</body>
+</html>
